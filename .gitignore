@@ -1,5 +1,6 @@
 node_modules/
-dist/
+# dist/frostline-card.js is committed so HACS can install it
+dist/*.map
 dev/config/*
 !dev/config/configuration.yaml
 .env

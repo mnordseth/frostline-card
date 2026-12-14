@@ -5,6 +5,21 @@ A forecast chart card for Home Assistant, built with [Lit](https://lit.dev) and 
 Temperature, precipitation, wind and other forecast data in stacked charts. The temperature line and
 background blend from red to blue around freezing, and precipitation bars turn white for snow.
 
+## Installation
+
+### HACS (recommended)
+
+1. In Home Assistant, open **HACS → ⋮ → Custom repositories**.
+2. Add `https://github.com/mnordseth/frostline-card` with type **Dashboard**.
+3. Find **Frostline** in HACS and click **Download**. HACS adds the dashboard resource for you.
+4. Reload the browser, then add the card from the card picker ("Frostline") or with `type: custom:frostline-card`.
+
+### Manual
+
+1. Download `dist/frostline-card.js` from this repository and copy it to `<config>/www/frostline-card.js`.
+2. Add it under **Settings → Dashboards → ⋮ → Resources** as `/local/frostline-card.js` (JavaScript module).
+   The Resources menu only appears with **Advanced mode** enabled in your user profile.
+
 ## Development
 
 Requires Node.js 20+.
@@ -32,10 +47,8 @@ Open http://localhost:8123. The `demo` integration provides `weather.*` entities
 and the card is already registered as a resource at `/local/frostline/frostline-card.js`.
 Hard-refresh the browser (Ctrl+Shift+R) after each rebuild.
 
-### Testing in your real HA instance
-
-Copy `dist/frostline-card.js` to `<config>/www/frostline-card.js` and add it under
-**Settings → Dashboards → ⋮ → Resources** as `/local/frostline-card.js` (JavaScript module).
+`dist/frostline-card.js` is committed, because HACS installs it from the repository. Run `npm run build`
+before committing source changes so the two stay in step.
 
 ## Configuration
 

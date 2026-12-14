@@ -5,6 +5,8 @@ A forecast chart card for Home Assistant, built with [Lit](https://lit.dev) and 
 Temperature, precipitation, wind and other forecast data in stacked charts. The temperature line and
 background blend from red to blue around freezing, and precipitation bars turn white for snow.
 
+<img src="docs/screenshot-dark.png" width="568" alt="Frostline card in a dark theme: condition and temperature header, condition icons, temperature curve blending from blue below freezing to red above, white snow bars and blue rain bars, wind speed and gust lines, and a legend">
+
 ## Installation
 
 ### HACS (recommended)

@@ -1,14 +1,15 @@
 import { LitElement, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { styles } from "./styles";
+import { weatherIconLayers, weatherIconStyles } from "./weather-icons";
 import { chartHeight, renderChart, type ChartResult } from "./chart";
-import { compassDirection, conditionIcon, conditionLabel, nightTester, subscribeForecast, supportsForecastType } from "./forecast";
+import { compassDirection, conditionLabel, nightTester, subscribeForecast, supportsForecastType } from "./forecast";
 import { SERIES_KEYS, convertWind, precipitationKind, resolveSeries, type ResolvedSeries } from "./series";
 import { DEFAULTS, EDITOR_TAG } from "./editor";
 import type { ForecastEvent, ForecastItem, HassEntity, HomeAssistant, SeriesKey, FrostlineConfig } from "./types";
 
 const CARD_TAG = "frostline-card";
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 
 console.info(
   `%c FROSTLINE %c v${VERSION} `,
@@ -29,7 +30,7 @@ let instanceCounter = 0;
 
 @customElement(CARD_TAG)
 export class FrostlineCard extends LitElement {
-  static styles = styles;
+  static styles = [styles, weatherIconStyles];
 
   @property({ attribute: false }) public hass?: HomeAssistant;
   @state() private _config?: FrostlineConfig;
@@ -215,11 +216,10 @@ export class FrostlineCard extends LitElement {
     if (!condition || condition === "unavailable" || condition === "unknown") return html`<span></span>`;
     const sun = this.hass!.states["sun.sun"];
     const night = condition === "clear-night" || sun?.state === "below_horizon";
-    const icon = conditionIcon(condition, night, this.hass!.themes?.darkMode ?? true);
     return html`
       <button class="current-condition" title=${weather.attributes.friendly_name ?? weather.entity_id}
         @click=${() => this._moreInfo(weather.entity_id)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d=${icon.path} style="fill:${icon.color}" /></svg>
+        <svg viewBox="0 0 17 17" aria-hidden="true">${weatherIconLayers(condition, night)}</svg>
         <span>${conditionLabel(this.hass!, condition)}</span>
       </button>
     `;
@@ -272,7 +272,6 @@ export class FrostlineCard extends LitElement {
       showWindDirection: !!cfg.show_wind_direction,
       isNight: nightTester(this.hass!.states["sun.sun"]),
       idPrefix: this._id,
-      darkMode: this.hass!.themes?.darkMode ?? true,
     };
     // Reserve the height before the width is known, to avoid layout jumps.
     if (!this._width) return html`<div class="chart" style="height:${chartHeight(input)}px"></div>`;

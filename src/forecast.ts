@@ -1,22 +1,3 @@
-import {
-  mdiAlertCircleOutline,
-  mdiWeatherCloudy,
-  mdiWeatherCloudyAlert,
-  mdiWeatherFog,
-  mdiWeatherHail,
-  mdiWeatherLightning,
-  mdiWeatherLightningRainy,
-  mdiWeatherNight,
-  mdiWeatherNightPartlyCloudy,
-  mdiWeatherPartlyCloudy,
-  mdiWeatherPouring,
-  mdiWeatherRainy,
-  mdiWeatherSnowy,
-  mdiWeatherSnowyRainy,
-  mdiWeatherSunny,
-  mdiWeatherWindy,
-  mdiWeatherWindyVariant,
-} from "@mdi/js";
 import type { ForecastEvent, ForecastType, HassEntity, HomeAssistant } from "./types";
 
 /**
@@ -42,53 +23,6 @@ const FEATURE: Record<ForecastType, number> = { daily: 1, hourly: 2, twice_daily
 
 export function supportsForecastType(supportedFeatures: number | undefined, type: ForecastType): boolean {
   return ((supportedFeatures ?? 0) & FEATURE[type]) !== 0;
-}
-
-const ICONS: Record<string, { path: string; color: string }> = {
-  "clear-night": { path: mdiWeatherNight, color: "#c5cae9" },
-  cloudy: { path: mdiWeatherCloudy, color: "#cfd8dc" },
-  exceptional: { path: mdiAlertCircleOutline, color: "#ff7043" },
-  fog: { path: mdiWeatherFog, color: "#b0bec5" },
-  hail: { path: mdiWeatherHail, color: "#b3e5fc" },
-  lightning: { path: mdiWeatherLightning, color: "#ffd54f" },
-  "lightning-rainy": { path: mdiWeatherLightningRainy, color: "#ffd54f" },
-  partlycloudy: { path: mdiWeatherPartlyCloudy, color: "#ffe082" },
-  pouring: { path: mdiWeatherPouring, color: "#64b5f6" },
-  rainy: { path: mdiWeatherRainy, color: "#90caf9" },
-  snowy: { path: mdiWeatherSnowy, color: "#e3f2fd" },
-  "snowy-rainy": { path: mdiWeatherSnowyRainy, color: "#bbdefb" },
-  sunny: { path: mdiWeatherSunny, color: "#fdd835" },
-  windy: { path: mdiWeatherWindy, color: "#cfd8dc" },
-  "windy-variant": { path: mdiWeatherWindyVariant, color: "#cfd8dc" },
-};
-
-const NIGHT: Record<string, string> = { sunny: "clear-night", partlycloudy: "partlycloudy-night" };
-ICONS["partlycloudy-night"] = { path: mdiWeatherNightPartlyCloudy, color: "#c5cae9" };
-
-/** Darker variants of the pale icon colours, for light themes. */
-const LIGHT_THEME_COLORS: Record<string, string> = {
-  "clear-night": "#7986cb",
-  "partlycloudy-night": "#7986cb",
-  cloudy: "#90a4ae",
-  fog: "#90a4ae",
-  hail: "#4fc3f7",
-  partlycloudy: "#ffb300",
-  rainy: "#42a5f5",
-  snowy: "#4fc3f7",
-  "snowy-rainy": "#64b5f6",
-  sunny: "#f9a825",
-  windy: "#90a4ae",
-  "windy-variant": "#90a4ae",
-};
-
-export function conditionIcon(
-  condition: string | undefined,
-  night: boolean,
-  darkMode = true,
-): { path: string; color: string } {
-  const c = condition && night && NIGHT[condition] ? NIGHT[condition] : condition;
-  const icon = (c && ICONS[c]) || { path: mdiWeatherCloudyAlert, color: "#9e9e9e" };
-  return !darkMode && c && LIGHT_THEME_COLORS[c] ? { ...icon, color: LIGHT_THEME_COLORS[c] } : icon;
 }
 
 /**

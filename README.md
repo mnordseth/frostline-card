@@ -20,6 +20,12 @@ background blend from red to blue around freezing, and precipitation bars turn w
 2. Add it under **Settings → Dashboards → ⋮ → Resources** as `/local/frostline-card.js` (JavaScript module).
    The Resources menu only appears with **Advanced mode** enabled in your user profile.
 
+## Credits
+
+The weather condition icons are from the [Home Assistant frontend](https://github.com/home-assistant/frontend)
+(Apache License 2.0), so they match Home Assistant's own weather card. Theme variables such as
+`--weather-icon-sun-color` and `--weather-icon-cloud-front-color` recolour them here too.
+
 ## Development
 
 Requires Node.js 20+.

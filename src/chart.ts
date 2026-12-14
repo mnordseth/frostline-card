@@ -1,6 +1,6 @@
 import { svg, type SVGTemplateResult } from "lit";
 import { mdiNavigation } from "@mdi/js";
-import { conditionIcon } from "./forecast";
+import { weatherIconLayers } from "./weather-icons";
 import { precipitationColor, type ResolvedSeries } from "./series";
 import type { ForecastItem, ForecastType } from "./types";
 
@@ -15,8 +15,6 @@ export interface ChartInput {
   isNight: (d: Date) => boolean;
   /** Unique per card instance, for gradient ids. */
   idPrefix: string;
-  /** Light themes get darker icon colours. */
-  darkMode?: boolean;
   /** Slot to highlight with a crosshair, if any. */
   hoverIndex?: number;
 }
@@ -50,7 +48,7 @@ interface Panel {
 const CHAR_W = 6.5; // approx. width of a 10px tick-label character
 const DAY_ROW = 18;
 const ICON_ROW = 26;
-const ICON_SIZE = 20;
+const ICON_SIZE = 22;
 const PANEL_LABEL = 20; // room above each panel for unit labels
 const MAIN_PANEL_HEIGHT = 96;
 const PANEL_HEIGHT = 56;
@@ -325,10 +323,10 @@ export function renderChart(input: ChartInput): ChartResult {
     ? iconSlots.map((i) => {
         const f = items[i];
         const night = f.is_daytime != null ? !f.is_daytime : hourly && isNight(dates[i]);
-        const icon = conditionIcon(f.condition, night, input.darkMode ?? true);
-        const top = (showDays ? DAY_ROW : 0) + 2;
-        return svg`<path d=${icon.path} fill=${icon.color}
-          transform="translate(${x(i) - ICON_SIZE / 2},${top}) scale(${ICON_SIZE / 24})" />`;
+        const top = (showDays ? DAY_ROW : 0) + 1;
+        return svg`<svg x=${x(i) - ICON_SIZE / 2} y=${top} width=${ICON_SIZE} height=${ICON_SIZE} viewBox="0 0 17 17">
+          ${weatherIconLayers(f.condition, night)}
+        </svg>`;
       })
     : [];
 

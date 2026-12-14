@@ -1,0 +1,14 @@
+# Local Home Assistant for developing the card.
+# Run `npm run watch` in the project root, then `docker compose up` in this folder.
+# Open http://localhost:8123, finish onboarding, and add the resource (see README).
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: frostline-dev
+    ports:
+      - "8123:8123"
+    volumes:
+      - ./config:/config
+      - ../dist:/config/www/frostline:ro
+    environment:
+      - TZ=Europe/Oslo

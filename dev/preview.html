@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Frostline preview</title>
+    <style>
+      :root {
+        --primary-text-color: #e1e1e1;
+        --secondary-text-color: #9b9b9b;
+        --divider-color: rgba(225, 225, 225, 0.14);
+        --card-background-color: #1c1f24;
+        --error-color: #db4437;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #111316;
+        font-family: Roboto, "Segoe UI", system-ui, sans-serif;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        align-items: flex-start;
+      }
+      .slot { width: 480px; }
+      .slot.narrow { width: 380px; }
+      h3 { color: #9b9b9b; font-weight: 400; font-size: 13px; margin: 0 0 6px; }
+    </style>
+  </head>
+  <body>
+    <div class="slot"><h3>Default (hourly)</h3><div id="c1"></div></div>
+    <div class="slot narrow"><h3>Custom series</h3><div id="c2"></div></div>
+    <div class="slot narrow"><h3>Daily</h3><div id="c3"></div></div>
+
+    <script type="module">
+      // Stand-in for HA's <ha-card>
+      customElements.define(
+        "ha-card",
+        class extends HTMLElement {
+          constructor() {
+            super();
+            this.attachShadow({ mode: "open" }).innerHTML = `<style>:host{display:block;background:var(--card-background-color);
+              border:1px solid var(--divider-color);border-radius:12px;color:var(--primary-text-color)}</style><slot></slot>`;
+          }
+        },
+      );
+
+      import "../dist/frostline-card.js";
+      import { createMockHass } from "./mock-hass.js";
+
+      const hass = createMockHass();
+      const configs = {
+        c1: {
+          entity: "weather.home",
+          wind_speed_unit: "m/s",
+          show_current_condition: true,
+          show_current_temperature: true,
+          current_temperature_entity: "sensor.outdoor_temperature",
+        },
+        c2: {
+          entity: "weather.home",
+          forecast_slots: 36,
+          show_current_temperature: true,
+          series: ["temperature", "apparent_temperature", "humidity", "cloud_coverage", "pressure"],
+          series_options: { cloud_coverage: { color: "#78909c" } },
+        },
+        c3: {
+          entity: "weather.home",
+          forecast_type: "daily",
+          series: ["temperature", "templow", "precipitation", "wind_speed"],
+          show_updated: false,
+          show_wind_speed: false,
+        },
+      };
+      for (const [id, config] of Object.entries(configs)) {
+        const card = document.createElement("frostline-card");
+        card.setConfig({ type: "custom:frostline-card", ...config });
+        card.hass = hass;
+        document.getElementById(id).append(card);
+      }
+    </script>
+  </body>
+</html>

@@ -39,7 +39,7 @@ export type SeriesKey =
   | "wind_gust_speed"
   | "uv_index";
 
-export type SeriesStyle = "line" | "dashed" | "area" | "bar";
+export type SeriesStyle = "line" | "dashed" | "area" | "bar" | "band";
 
 /** Per-series overrides (YAML only). */
 export interface SeriesOptions {

@@ -151,13 +151,26 @@ export function temperatureColor(s: ResolvedSeries, v: number): string {
   return `rgb(${rgb.join(",")})`;
 }
 
+// ---- Styles --------------------------------------------------------------------
+
+/** A band needs its base series in the same panel; otherwise draw it as a dashed line. */
+export function effectiveStyle(s: ResolvedSeries, p: { series: ResolvedSeries[] }): ResolvedSeries["style"] {
+  if (s.style !== "band") return s.style;
+  return s.bandBase && p.series.some((o) => o.key === s.bandBase) ? "band" : "dashed";
+}
+
+function drawOrder(style: ResolvedSeries["style"]): number {
+  return style === "bar" ? 0 : style === "band" ? 1 : 2;
+}
+
 // ---- Paths -------------------------------------------------------------------
 
-/** Monotone cubic interpolation (no overshoot), like d3.curveMonotoneX. */
-function monotonePath(pts: Array<[number, number]>): string {
+type Cubic = [number, number, number, number, number, number, number, number]; // x0 y0 c1 c2 x1 y1
+
+/** Cubic segments of a monotone interpolation through pts. */
+function monotoneCubics(pts: Array<[number, number]>): Cubic[] {
   const n = pts.length;
-  if (n === 0) return "";
-  if (n === 1) return `M${pts[0][0]},${pts[0][1]}`;
+  if (n < 2) return [];
   const dx: number[] = [];
   const m: number[] = [];
   for (let i = 0; i < n - 1; i++) {
@@ -172,14 +185,32 @@ function monotonePath(pts: Array<[number, number]>): string {
         : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
   }
   t[n - 1] = m[n - 2];
-  let d = `M${pts[0][0]},${pts[0][1]}`;
+  const out: Cubic[] = [];
   for (let i = 0; i < n - 1; i++) {
     const [x0, y0] = pts[i];
     const [x1, y1] = pts[i + 1];
     const h = dx[i] / 3;
-    d += `C${x0 + h},${y0 + t[i] * h},${x1 - h},${y1 - t[i + 1] * h},${x1},${y1}`;
+    out.push([x0, y0, x0 + h, y0 + t[i] * h, x1 - h, y1 - t[i + 1] * h, x1, y1]);
   }
-  return d;
+  return out;
+}
+
+/** Monotone cubic interpolation (no overshoot), like d3.curveMonotoneX. */
+function monotonePath(pts: Array<[number, number]>): string {
+  if (pts.length === 0) return "";
+  if (pts.length === 1) return `M${pts[0][0]},${pts[0][1]}`;
+  return `M${pts[0][0]},${pts[0][1]}` + monotoneCubics(pts).map((c) => `C${c[2]},${c[3]},${c[4]},${c[5]},${c[6]},${c[7]}`).join("");
+}
+
+/** Closed shape between an upper and a lower curve over the same x positions. */
+function bandPath(upper: Array<[number, number]>, lower: Array<[number, number]>): string {
+  if (upper.length < 2) return "";
+  const back = monotoneCubics(lower)
+    .reverse()
+    .map((c) => `C${c[4]},${c[5]},${c[2]},${c[3]},${c[0]},${c[1]}`)
+    .join("");
+  const last = lower[lower.length - 1];
+  return `${monotonePath(upper)}L${last[0]},${last[1]}${back}Z`;
 }
 
 /** Split into runs of consecutive non-null points. */
@@ -355,11 +386,33 @@ export function renderChart(input: ChartInput): ChartResult {
 
   const defs: SVGTemplateResult[] = [];
   const plots = panels.map((p) =>
-    // Bars first so lines draw on top
-    [...p.series].sort((a, b) => Number(b.style === "bar") - Number(a.style === "bar")).map((s) => {
+    // Bars first, then bands, so lines draw on top
+    [...p.series].sort((a, b) => drawOrder(effectiveStyle(a, p)) - drawOrder(effectiveStyle(b, p))).map((s) => {
       const axis = s.axis === "right" ? p.right ?? p.left! : p.left ?? p.right!;
       const yOf = (v: number) => scaleY(axis, p, v);
       const bottom = p.top + p.height;
+      const style = effectiveStyle(s, p);
+
+      if (style === "band") {
+        // Shaded from the base series (e.g. wind speed) up to this one (e.g. gusts)
+        const runs: Array<{ upper: Array<[number, number]>; lower: Array<[number, number]> }> = [];
+        let cur: (typeof runs)[number] | undefined;
+        items.forEach((f, i) => {
+          const hi = f[s.key];
+          const lo = f[s.bandBase!];
+          if (hi == null || lo == null) {
+            cur = undefined;
+            return;
+          }
+          if (!cur) runs.push((cur = { upper: [], lower: [] }));
+          cur.upper.push([x(i), yOf(hi)]);
+          cur.lower.push([x(i), yOf(lo)]);
+        });
+        return runs.map(
+          (r) => svg`<path class="band" d=${bandPath(r.upper, r.lower)} fill=${s.color} />
+            <path class="band-edge" d=${monotonePath(r.upper)} stroke=${s.color} />`,
+        );
+      }
 
       if (s.style === "bar") {
         const bw = Math.min(14, Math.max(1, step * 0.65));
@@ -422,7 +475,7 @@ export function renderChart(input: ChartInput): ChartResult {
       }
       return svg`${area}${segs.map(
         (pts) => svg`<path class="line" d=${monotonePath(pts)} stroke=${stroke}
-          stroke-dasharray=${s.style === "dashed" ? "6 4" : "none"} />`,
+          stroke-dasharray=${style === "dashed" ? "6 4" : "none"} />`,
       )}`;
     }),
   );

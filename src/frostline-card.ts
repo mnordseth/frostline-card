@@ -9,7 +9,7 @@ import { DEFAULTS, EDITOR_TAG } from "./editor";
 import type { ForecastEvent, ForecastItem, HassEntity, HomeAssistant, SeriesKey, FrostlineConfig } from "./types";
 
 const CARD_TAG = "frostline-card";
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 
 console.info(
   `%c FROSTLINE %c v${VERSION} `,
@@ -393,7 +393,8 @@ export class FrostlineCard extends LitElement {
       // Two-tone: above / below freezing
       return html`<span class="swatch split" style="border-image:linear-gradient(90deg, ${s.color}, ${s.colorBelowZero}) 1"></span>`;
     }
-    return html`<span class="swatch ${s.style}" style="border-color:${s.color};background:${s.style === "bar" ? s.color : "none"}"></span>`;
+    const bg = s.style === "bar" ? s.color : s.style === "band" ? `color-mix(in srgb, ${s.color} 35%, transparent)` : "none";
+    return html`<span class="swatch ${s.style}" style="border-color:${s.color};background:${bg}"></span>`;
   }
 
   private _toggle(key: SeriesKey): void {

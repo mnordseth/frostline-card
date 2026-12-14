@@ -17,6 +17,8 @@ interface SeriesDef {
   /** Bar colours for hours forecast as snow / sleet (precipitation). */
   colorSnow?: string;
   colorSleet?: string;
+  /** For style "band": the series the band starts from. */
+  bandBase?: SeriesKey;
 }
 
 const tempUnit = (a: Record<string, any>) => a.temperature_unit ?? "°";
@@ -46,8 +48,8 @@ export const SERIES: Record<SeriesKey, SeriesDef> = {
     unit: (a) => a.wind_speed_unit ?? "m/s", min: 0, softMax: 4,
   },
   wind_gust_speed: {
-    label: "Wind gust speed", color: "#f5d90a", style: "dashed", panel: "wind", axis: "left",
-    unit: (a) => a.wind_speed_unit ?? "m/s", min: 0, softMax: 4,
+    label: "Wind gusts", color: "#c58cff", style: "band", panel: "wind", axis: "left",
+    unit: (a) => a.wind_speed_unit ?? "m/s", min: 0, softMax: 4, bandBase: "wind_speed",
   },
   uv_index: { label: "UV index", color: "#ffb300", style: "area", panel: "uv", axis: "left", unit: () => "UV", min: 0, softMax: 3 },
 };
@@ -73,6 +75,7 @@ export interface ResolvedSeries {
   colorSleet?: string;
   /** 0–1, for snow / sleet bars. */
   snowOpacity: number;
+  bandBase?: SeriesKey;
 }
 
 export function resolveSeries(config: FrostlineConfig, entity: HassEntity): ResolvedSeries[] {
@@ -93,6 +96,7 @@ export function resolveSeries(config: FrostlineConfig, entity: HassEntity): Reso
       colorSnow: o.snow_color ?? def.colorSnow,
       colorSleet: o.sleet_color ?? def.colorSleet,
       snowOpacity: Math.min(100, Math.max(0, config.snow_opacity ?? 60)) / 100,
+      bandBase: def.bandBase,
       min: def.min,
       max: def.max,
       softMax: def.softMax,

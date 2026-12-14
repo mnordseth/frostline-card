@@ -70,6 +70,15 @@ export const styles = css`
     stroke-opacity: 0.5;
     stroke-width: 0.75;
   }
+  .band {
+    fill-opacity: 0.28;
+    stroke: none;
+  }
+  .band-edge {
+    fill: none;
+    stroke-width: 1;
+    stroke-opacity: 0.7;
+  }
   .crosshair {
     stroke: var(--primary-text-color);
     stroke-opacity: 0.5;
@@ -194,6 +203,11 @@ export const styles = css`
   }
   .swatch.bar.frozen {
     box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.5);
+  }
+  .swatch.band {
+    height: 8px;
+    border-top-width: 1px;
+    opacity: 0.8;
   }
   .swatch.bar {
     width: 10px;

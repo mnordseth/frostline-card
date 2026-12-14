@@ -83,9 +83,9 @@ show_tooltip: true           # crosshair + values on hover (drag on touch screen
 show_legend: true            # click a legend entry to hide/show it
 show_updated: true           # "Forecast received" timestamp
 series_options:              # optional per-series overrides (YAML only)
-  wind_gust_speed:
+  apparent_temperature:
     color: "#ffcc00"
-    style: dashed            # line | dashed | area | bar
+    style: line              # line | dashed | area | bar | band
   temperature:
     color_below_zero: "#3d8bff"  # line + fill colour below freezing (default blue)
     color_transition: 2          # blend over ±2° around freezing (0 = hard switch)
@@ -114,7 +114,7 @@ Everything except `series_options` can also be set in the visual editor.
 | `cloud_coverage` | percent | area |
 | `pressure` | pressure | line |
 | `wind_speed` | wind | line |
-| `wind_gust_speed` | wind | dashed |
+| `wind_gust_speed` | wind | band (from wind speed up to gusts; dashed if wind speed is hidden) |
 | `uv_index` | uv | area |
 
 Series that share a panel are drawn in the same chart. Panels appear in the order their first

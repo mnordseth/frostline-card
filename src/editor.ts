@@ -20,6 +20,7 @@ export const DEFAULTS: Omit<FrostlineConfig, "type" | "entity"> = {
   show_tooltip: true,
   show_legend: true,
   show_updated: true,
+  forecast_table: true,
 };
 
 const LABELS: Record<string, string> = {
@@ -39,6 +40,7 @@ const LABELS: Record<string, string> = {
   show_tooltip: "Show values on hover",
   show_legend: "Show legend",
   show_updated: "Show 'forecast received' time",
+  forecast_table: "Open long-term table on click",
 };
 
 const SCHEMA = [
@@ -105,6 +107,7 @@ const SCHEMA = [
             { name: "show_tooltip", selector: { boolean: {} } },
             { name: "show_legend", selector: { boolean: {} } },
             { name: "show_updated", selector: { boolean: {} } },
+            { name: "forecast_table", selector: { boolean: {} } },
           ],
         },
         {

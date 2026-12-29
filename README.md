@@ -6,6 +6,10 @@ Temperature, precipitation, wind and other forecast data in stacked charts. The 
 background blend from red to blue around freezing, precipitation bars turn white for snow, and wind
 gusts are shown as a band above the wind speed line.
 
+Click the card for a long-term forecast table, in the style of Yr's table view: 6-hour periods for the
+days the hourly forecast covers (expand a day for every hour), then one row per day from the daily
+forecast. Each row shows the condition, temperature, precipitation, and wind with gusts and direction.
+
 <img src="docs/screenshot-dark.png" width="568" alt="Frostline card in a dark theme: condition and temperature header, condition icons, temperature curve blending from blue below freezing to red above, white snow bars and blue rain bars, wind speed line with a shaded gust band, and a legend">
 
 ## Installation
@@ -83,6 +87,7 @@ show_wind_direction: true    # wind arrows above the time axis
 show_tooltip: true           # crosshair + values on hover (drag on touch screens)
 show_legend: true            # click a legend entry to hide/show it
 show_updated: true           # "Forecast received" timestamp
+forecast_table: true         # click the card for the long-term table (false: more-info dialog)
 series_options:              # optional per-series overrides (YAML only)
   apparent_temperature:
     color: "#ffcc00"
@@ -128,6 +133,7 @@ data appears greyed out in the legend.
 | --- | --- |
 | `src/frostline-card.ts` | Card element: config, editor schema, legend, forecast subscription |
 | `src/editor.ts` | Visual editor (shows defaults, saves only changed options) |
+| `src/table.ts` | Long-term forecast table: 6-hour periods and daily rows |
 | `src/chart.ts` | SVG chart renderer (panels, axes, curves, bars, icons, wind arrows) |
 | `src/series.ts` | Series definitions (label, colour, style, panel, unit) |
 | `src/forecast.ts` | `weather/subscribe_forecast` helper, condition icons, day/night |

@@ -4,12 +4,14 @@ import { styles } from "./styles";
 import { weatherIconLayers, weatherIconStyles } from "./weather-icons";
 import { chartHeight, renderChart, type ChartResult } from "./chart";
 import { compassDirection, conditionLabel, nightTester, subscribeForecast, supportsForecastType } from "./forecast";
-import { SERIES_KEYS, convertWind, precipitationKind, resolveSeries, type ResolvedSeries } from "./series";
+import { SERIES, SERIES_KEYS, convertWind, precipitationKind, resolveSeries, type ResolvedSeries } from "./series";
+import { buildTable, renderTable } from "./table";
+import { mdiClose, mdiInformationOutline } from "@mdi/js";
 import { DEFAULTS, EDITOR_TAG } from "./editor";
 import type { ForecastEvent, ForecastItem, HassEntity, HomeAssistant, SeriesKey, FrostlineConfig } from "./types";
 
 const CARD_TAG = "frostline-card";
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 
 console.info(
   `%c FROSTLINE %c v${VERSION} `,
@@ -39,10 +41,16 @@ export class FrostlineCard extends LitElement {
   @state() private _width = 0;
   @state() private _hidden = new Set<SeriesKey>();
   @state() private _hover?: number;
+  @state() private _tableOpen = false;
+  @state() private _tableHourly?: ForecastItem[];
+  @state() private _tableDaily?: ForecastItem[];
+  @state() private _expanded = new Set<string>();
 
   private _chart?: ChartResult;
 
   private _unsub?: Promise<() => Promise<void>>;
+  private _tableUnsubs: Promise<() => Promise<void>>[] = [];
+  private _pointerType?: string;
   private _resizeObserver?: ResizeObserver;
   private readonly _id = `wc${++instanceCounter}`;
 
@@ -94,6 +102,7 @@ export class FrostlineCard extends LitElement {
   public disconnectedCallback(): void {
     super.disconnectedCallback();
     this._unsubscribe();
+    this._closeTable();
     this._resizeObserver?.disconnect();
   }
 
@@ -113,6 +122,8 @@ export class FrostlineCard extends LitElement {
   }
 
   protected updated(changed: PropertyValues): void {
+    const dialog = this.renderRoot.querySelector<HTMLDialogElement>("dialog.ft-dialog");
+    if (dialog && !dialog.open) dialog.showModal();
     if (changed.has("_config") || (changed.has("hass") && !this._unsub)) {
       this._unsubscribe();
       this._subscribe();
@@ -192,6 +203,7 @@ export class FrostlineCard extends LitElement {
             </div>`
           : nothing}
       </ha-card>
+      ${this._tableOpen ? this._renderTableDialog(stateObj) : nothing}
     `;
   }
 
@@ -218,7 +230,7 @@ export class FrostlineCard extends LitElement {
     const night = condition === "clear-night" || sun?.state === "below_horizon";
     return html`
       <button class="current-condition" title=${weather.attributes.friendly_name ?? weather.entity_id}
-        @click=${() => this._moreInfo(weather.entity_id)}>
+        @click=${() => this._primaryAction(weather.entity_id)}>
         <svg viewBox="0 0 17 17" aria-hidden="true">${weatherIconLayers(condition, night)}</svg>
         <span>${conditionLabel(this.hass!, condition)}</span>
       </button>
@@ -246,10 +258,101 @@ export class FrostlineCard extends LitElement {
       <button
         class="current-temp"
         title=${fallbackNote || source.attributes.friendly_name || source.entity_id}
-        @click=${() => this._moreInfo(source.entity_id)}
+        @click=${() => this._primaryAction(source.entity_id)}
       >
         ${text}<span class="current-unit">${unit.startsWith("°") ? "°" : unit ? ` ${unit}` : ""}</span>
       </button>
+    `;
+  }
+
+  /** Clicking the card opens the long-term table, or more-info when that is turned off. */
+  private _primaryAction(entityId: string): void {
+    if (this._config?.forecast_table) this._openTable();
+    else this._moreInfo(entityId);
+  }
+
+  private _onChartClick = () => {
+    if (!this._config?.forecast_table) return;
+    // Touch taps show the tooltip; open the table on touch only when there is no tooltip.
+    if (this._pointerType === "touch" && this._config.show_tooltip) return;
+    this._openTable();
+  };
+
+  // ---- Long-term table -----------------------------------------------------
+
+  private _openTable(): void {
+    if (this._tableOpen || !this.hass || !this._config) return;
+    const entity = this._config.entity;
+    const features = this.hass.states[entity]?.attributes.supported_features;
+    const sub = (type: "hourly" | "daily", set: (f: ForecastItem[]) => void) => {
+      if (!supportsForecastType(features, type)) return;
+      this._tableUnsubs.push(
+        subscribeForecast(this.hass!, entity, type, (ev) => set(ev.forecast ?? [])).catch((err) => {
+          console.error(`frostline-card: ${type} forecast subscription failed`, err);
+          return async () => {};
+        }),
+      );
+    };
+    sub("hourly", (f) => (this._tableHourly = f));
+    sub("daily", (f) => (this._tableDaily = f));
+    this._expanded = new Set();
+    this._tableOpen = true;
+  }
+
+  private _closeTable(): void {
+    this._tableUnsubs.forEach((u) => u.then((f) => f()).catch(() => {}));
+    this._tableUnsubs = [];
+    this._tableHourly = this._tableDaily = undefined;
+    this._tableOpen = false;
+  }
+
+  private _renderTableDialog(weather: HassEntity) {
+    const cfg = this._config!;
+    const unit = weather.attributes.wind_speed_unit;
+    const hourly = convertWind(this._tableHourly ?? [], unit, cfg.wind_speed_unit);
+    const daily = convertWind(this._tableDaily ?? [], unit, cfg.wind_speed_unit);
+    const loading = !this._tableHourly && !this._tableDaily;
+    const days = buildTable(hourly, daily, {
+      language: this._lang, hour12: this._hour12, isNight: nightTester(this.hass!.states["sun.sun"]),
+    });
+    const t = cfg.series_options?.temperature;
+    const p = cfg.series_options?.precipitation;
+    return html`
+      <dialog class="ft-dialog" aria-label=${weather.attributes.friendly_name ?? cfg.entity}
+        @close=${() => this._closeTable()}
+        @click=${(e: Event) => e.target === e.currentTarget && (e.currentTarget as HTMLDialogElement).close()}>
+        <div class="ft-panel">
+          <header class="ft-header">
+            <h2>${weather.attributes.friendly_name ?? cfg.entity}</h2>
+            <button title="More info" @click=${() => this._moreInfo(cfg.entity)}>
+              <svg viewBox="0 0 24 24"><path d=${mdiInformationOutline} fill="currentColor" /></svg>
+            </button>
+            <button title="Close" @click=${() => this.renderRoot.querySelector<HTMLDialogElement>("dialog.ft-dialog")?.close()}>
+              <svg viewBox="0 0 24 24"><path d=${mdiClose} fill="currentColor" /></svg>
+            </button>
+          </header>
+          <div class="ft-scroll" tabindex="-1" autofocus>
+            ${loading
+              ? html`<div class="message">Waiting for forecast…</div>`
+              : renderTable(days, {
+                  language: this._lang,
+                  temperatureUnit: weather.attributes.temperature_unit ?? "°",
+                  precipitationUnit: weather.attributes.precipitation_unit ?? "mm",
+                  windUnit: `${cfg.wind_speed_unit ?? unit ?? ""}`,
+                  colorAbove: t?.color ?? SERIES.temperature.color,
+                  colorBelow: t?.color_below_zero ?? SERIES.temperature.colorBelowZero!,
+                  colorPrecipitation: p?.color ?? SERIES.precipitation.color,
+                  expanded: this._expanded,
+                  detailsLabel: this.hass!.localize?.("ui.common.details") || "Details",
+                  onToggle: (key) => {
+                    const next = new Set(this._expanded);
+                    if (!next.delete(key)) next.add(key);
+                    this._expanded = next;
+                  },
+                })}
+          </div>
+        </div>
+      </dialog>
     `;
   }
 
@@ -280,10 +383,11 @@ export class FrostlineCard extends LitElement {
     this._chart = renderChart({ ...input, width: this._width, hoverIndex: hover });
     return html`
       <div
-        class="chart ${cfg.show_tooltip ? "interactive" : ""}"
+        class="chart ${cfg.show_tooltip ? "interactive" : ""} ${cfg.forecast_table ? "clickable" : ""}"
         @pointermove=${this._onPointerMove}
         @pointerdown=${this._onPointerDown}
         @pointerleave=${this._onPointerLeave}
+        @click=${this._onChartClick}
       >
         ${this._chart.svg} ${hover != null ? this._renderTooltip(items[hover], hover, series) : nothing}
       </div>
@@ -306,6 +410,7 @@ export class FrostlineCard extends LitElement {
   };
 
   private _onPointerDown = (ev: PointerEvent) => {
+    this._pointerType = ev.pointerType;
     if (ev.pointerType !== "touch") return;
     const i = this._slotFromEvent(ev);
     // Tapping the same spot again closes the tooltip.

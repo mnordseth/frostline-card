@@ -84,6 +84,8 @@ export interface FrostlineConfig {
   show_tooltip?: boolean;
   show_legend?: boolean;
   show_updated?: boolean;
+  /** Clicking the card opens a long-term forecast table (otherwise: more-info). */
+  forecast_table?: boolean;
 }
 
 export interface ForecastItem {

@@ -15,6 +15,9 @@ export interface TableRow {
   temperature?: number;
   templow?: number;
   precipitation?: number;
+  /** Likely range, when the source gives one (Met.no). */
+  precipitationMin?: number;
+  precipitationMax?: number;
   wind?: number;
   gust?: number;
   bearing?: number;
@@ -42,7 +45,7 @@ const WEIGHT: Record<string, number> = {
   rainy: 4, "snowy-rainy": 5, snowy: 5, pouring: 6, hail: 7, lightning: 7, "lightning-rainy": 8,
 };
 
-const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+export const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const max = (xs: (number | undefined)[]) => {
   const v = xs.filter((x): x is number => x != null);
   return v.length ? Math.max(...v) : undefined;
@@ -83,7 +86,7 @@ function row(label: string, items: ForecastItem[], night: boolean): TableRow {
   };
 }
 
-function dayTitle(d: Date, now: Date, language: string): string {
+export function dayTitle(d: Date, now: Date, language: string): string {
   const date = d.toLocaleDateString(language, { day: "numeric", month: "long" });
   const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5);
   const prefix = days === 0
@@ -169,6 +172,8 @@ export interface TableRenderOptions {
   expanded: Set<string>;
   onToggle: (key: string) => void;
   detailsLabel: string;
+  /** Line under the table, e.g. the data source. */
+  footer?: TemplateResult | string;
 }
 
 function arrow(bearing: number | undefined): TemplateResult | typeof nothing {
@@ -186,6 +191,14 @@ export function renderTable(days: TableDay[], o: TableRenderOptions): TemplateRe
     v == null
       ? nothing
       : html`<span style="--c:var(--ft-temp-${v < 0 ? "below" : "above"})">${num(Math.round(v) + 0)}°</span>`;
+  // Like Yr: "0,2–3,0" for a range, "0–1,0" when the low end is zero; blank when dry.
+  const mm = (v: number) => (v < 0.05 ? "0" : num(v, 1));
+  const precip = (r: TableRow) => {
+    const hi = r.precipitationMax ?? r.precipitation;
+    if (hi == null || hi < 0.05) return "";
+    const lo = r.precipitationMin;
+    return lo != null && r.precipitationMax != null && mm(lo) !== mm(hi) ? `${mm(lo)}–${mm(hi)}` : mm(hi);
+  };
   const rowHtml = (r: TableRow) => html`
     <div class="ft-row">
       <span class="ft-time">${r.label}</span>
@@ -193,7 +206,7 @@ export function renderTable(days: TableDay[], o: TableRenderOptions): TemplateRe
         ? html`<svg viewBox="0 0 17 17" aria-hidden="true">${weatherIconLayers(r.condition, r.night)}</svg>`
         : nothing}</span>
       <span class="ft-temp">${temp(r.temperature)}${r.templow != null ? html`<span class="ft-sep"> / </span>${temp(r.templow)}` : nothing}</span>
-      <span class="ft-precip">${r.precipitation != null && r.precipitation >= 0.05 ? num(r.precipitation, 1) : ""}</span>
+      <span class="ft-precip">${precip(r)}</span>
       <span class="ft-wind">${r.wind != null ? num(r.wind) : ""}${r.gust != null ? ` (${num(r.gust)})` : ""}${arrow(r.bearing)}</span>
     </div>`;
 
@@ -221,5 +234,6 @@ export function renderTable(days: TableDay[], o: TableRenderOptions): TemplateRe
               : nothing}
           </section>`;
       })}
+      ${o.footer ? html`<div class="ft-footer">${o.footer}</div>` : nothing}
     </div>`;
 }

@@ -13,6 +13,7 @@ export interface HomeAssistant {
   language: string;
   locale: { language: string; number_format: string; time_format: string };
   themes: { darkMode: boolean };
+  config?: { latitude?: number; longitude?: number };
   localize?: (key: string, ...args: unknown[]) => string;
   connection: {
     subscribeMessage<T>(
@@ -86,6 +87,11 @@ export interface FrostlineConfig {
   show_updated?: boolean;
   /** Clicking the card opens a long-term forecast table (otherwise: more-info). */
   forecast_table?: boolean;
+  /** Where the long-term table gets its data: Met.no (10 days, default) or the weather entity. */
+  forecast_source?: "metno" | "entity";
+  /** Position for the Met.no forecast. Default: Home Assistant's home location. */
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface ForecastItem {

@@ -6,9 +6,13 @@ Temperature, precipitation, wind and other forecast data in stacked charts. The 
 background blend from red to blue around freezing, precipitation bars turn white for snow, and wind
 gusts are shown as a band above the wind speed line.
 
-Click the card for a long-term forecast table, in the style of Yr's table view: 6-hour periods for the
-days the hourly forecast covers (expand a day for every hour), then one row per day from the daily
-forecast. Each row shows the condition, temperature, precipitation, and wind with gusts and direction.
+Click the card for a long-term forecast table, in the style of Yr's table view: about 10 days of 6-hour
+periods from [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) (the data
+behind Yr), with condition, temperature, precipitation range, and wind with gusts and direction.
+Expand a day for every hour. The card fetches it for Home Assistant's home location only while the
+table is open, and honours Met.no's cache time. With `forecast_source: entity` the table uses the
+weather entity instead (6-hour periods for the hourly part, then one row per day), which is also the
+fallback if Met.no cannot be reached.
 
 <img src="docs/screenshot-dark.png" width="568" alt="Frostline card in a dark theme: condition and temperature header, condition icons, temperature curve blending from blue below freezing to red above, white snow bars and blue rain bars, wind speed line with a shaded gust band, and a legend">
 
@@ -28,6 +32,9 @@ forecast. Each row shows the condition, temperature, precipitation, and wind wit
    The Resources menu only appears with **Advanced mode** enabled in your user profile.
 
 ## Credits
+
+The long-term table's forecast data is from [MET Norway](https://www.met.no/), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The weather condition icons are from the [Home Assistant frontend](https://github.com/home-assistant/frontend)
 (Apache License 2.0), so they match Home Assistant's own weather card. Theme variables such as
@@ -88,6 +95,9 @@ show_tooltip: true           # crosshair + values on hover (drag on touch screen
 show_legend: true            # click a legend entry to hide/show it
 show_updated: true           # "Forecast received" timestamp
 forecast_table: true         # click the card for the long-term table (false: more-info dialog)
+forecast_source: metno       # metno (10 days) | entity (the weather entity's forecast)
+latitude: 59.91              # optional position for Met.no (default: Home Assistant's home location)
+longitude: 10.75
 series_options:              # optional per-series overrides (YAML only)
   apparent_temperature:
     color: "#ffcc00"
@@ -133,6 +143,7 @@ data appears greyed out in the legend.
 | --- | --- |
 | `src/frostline-card.ts` | Card element: config, editor schema, legend, forecast subscription |
 | `src/editor.ts` | Visual editor (shows defaults, saves only changed options) |
+| `src/metno.ts` | Met.no Locationforecast client and its 6-hour table |
 | `src/table.ts` | Long-term forecast table: 6-hour periods and daily rows |
 | `src/chart.ts` | SVG chart renderer (panels, axes, curves, bars, icons, wind arrows) |
 | `src/series.ts` | Series definitions (label, colour, style, panel, unit) |

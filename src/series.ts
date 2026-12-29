@@ -105,7 +105,7 @@ export function resolveSeries(config: FrostlineConfig, entity: HassEntity): Reso
 }
 
 /** Factors to m/s. */
-const WIND_TO_MS: Record<string, number> = { "m/s": 1, "km/h": 1 / 3.6, mph: 0.44704, kn: 0.514444, "ft/s": 0.3048 };
+export const WIND_TO_MS: Record<string, number> = { "m/s": 1, "km/h": 1 / 3.6, mph: 0.44704, kn: 0.514444, "ft/s": 0.3048 };
 
 /** Returns the forecast with wind speed and gusts converted between units. */
 export function convertWind(items: ForecastItem[], from: string | undefined, to: string | undefined): ForecastItem[] {

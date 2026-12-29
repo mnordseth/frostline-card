@@ -4,8 +4,9 @@ import { styles } from "./styles";
 import { weatherIconLayers, weatherIconStyles } from "./weather-icons";
 import { chartHeight, renderChart, type ChartResult } from "./chart";
 import { compassDirection, conditionLabel, nightTester, subscribeForecast, supportsForecastType } from "./forecast";
-import { SERIES, SERIES_KEYS, convertWind, precipitationKind, resolveSeries, type ResolvedSeries } from "./series";
-import { buildTable, renderTable } from "./table";
+import { SERIES, SERIES_KEYS, WIND_TO_MS, convertWind, precipitationKind, resolveSeries, type ResolvedSeries } from "./series";
+import { buildTable, renderTable, type TableDay } from "./table";
+import { buildMetnoTable, fetchMetno, type MetnoForecast } from "./metno";
 import { mdiClose, mdiInformationOutline } from "@mdi/js";
 import { DEFAULTS, EDITOR_TAG } from "./editor";
 import type { ForecastEvent, ForecastItem, HassEntity, HomeAssistant, SeriesKey, FrostlineConfig } from "./types";
@@ -45,6 +46,8 @@ export class FrostlineCard extends LitElement {
   @state() private _tableHourly?: ForecastItem[];
   @state() private _tableDaily?: ForecastItem[];
   @state() private _expanded = new Set<string>();
+  @state() private _metno?: MetnoForecast;
+  @state() private _metnoError?: string;
 
   private _chart?: ChartResult;
 
@@ -293,16 +296,46 @@ export class FrostlineCard extends LitElement {
         }),
       );
     };
-    sub("hourly", (f) => (this._tableHourly = f));
-    sub("daily", (f) => (this._tableDaily = f));
+    const fromEntity = () => {
+      sub("hourly", (f) => (this._tableHourly = f));
+      sub("daily", (f) => (this._tableDaily = f));
+    };
     this._expanded = new Set();
+    this._metno = this._metnoError = undefined;
     this._tableOpen = true;
+
+    const pos = this._position();
+    if (this._config.forecast_source === "entity") return fromEntity();
+    if (!pos) {
+      this._metnoError = "No location: set latitude and longitude, or Home Assistant's home location";
+      return fromEntity();
+    }
+    fetchMetno(pos.latitude, pos.longitude)
+      .then((f) => {
+        if (this._tableOpen) this._metno = f;
+      })
+      .catch((err) => {
+        console.error("frostline-card: Met.no forecast failed", err);
+        if (!this._tableOpen) return;
+        this._metnoError = String(err.message ?? err);
+        fromEntity();
+      });
+  }
+
+  /** Card option, else Home Assistant's home location (also exposed as zone.home). */
+  private _position(): { latitude: number; longitude: number } | undefined {
+    const c = this._config!;
+    const home = this.hass!.states["zone.home"]?.attributes;
+    const latitude = Number(c.latitude ?? this.hass!.config?.latitude ?? home?.latitude);
+    const longitude = Number(c.longitude ?? this.hass!.config?.longitude ?? home?.longitude);
+    return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : undefined;
   }
 
   private _closeTable(): void {
     this._tableUnsubs.forEach((u) => u.then((f) => f()).catch(() => {}));
     this._tableUnsubs = [];
     this._tableHourly = this._tableDaily = undefined;
+    this._metno = undefined;
     this._tableOpen = false;
   }
 
@@ -311,10 +344,24 @@ export class FrostlineCard extends LitElement {
     const unit = weather.attributes.wind_speed_unit;
     const hourly = convertWind(this._tableHourly ?? [], unit, cfg.wind_speed_unit);
     const daily = convertWind(this._tableDaily ?? [], unit, cfg.wind_speed_unit);
-    const loading = !this._tableHourly && !this._tableDaily;
-    const days = buildTable(hourly, daily, {
-      language: this._lang, hour12: this._hour12, isNight: nightTester(this.hass!.states["sun.sun"]),
-    });
+    const windUnit = cfg.wind_speed_unit ?? unit ?? "m/s";
+    const useMetno = !!this._metno;
+    const loading = !useMetno && !this._tableHourly && !this._tableDaily;
+    const days: TableDay[] = useMetno
+      ? buildMetnoTable(this._metno!, {
+          language: this._lang, hour12: this._hour12, windFactor: 1 / (WIND_TO_MS[windUnit] ?? 1),
+        })
+      : buildTable(hourly, daily, {
+          language: this._lang, hour12: this._hour12, isNight: nightTester(this.hass!.states["sun.sun"]),
+        });
+    const updated = this._metno?.updated
+      ? new Date(this._metno.updated).toLocaleString(this._lang, { dateStyle: "short", timeStyle: "short", hour12: this._hour12 })
+      : "";
+    const footer = useMetno
+      ? html`Forecast from <a href="https://www.met.no/" target="_blank" rel="noreferrer">MET Norway</a> (CC BY 4.0)${updated ? `, updated ${updated}` : ""}`
+      : this._metnoError
+        ? `Met.no unavailable (${this._metnoError}); showing ${weather.attributes.friendly_name ?? cfg.entity}`
+        : undefined;
     const t = cfg.series_options?.temperature;
     const p = cfg.series_options?.precipitation;
     return html`
@@ -333,12 +380,13 @@ export class FrostlineCard extends LitElement {
           </header>
           <div class="ft-scroll" tabindex="-1" autofocus>
             ${loading
-              ? html`<div class="message">Waiting for forecast…</div>`
+              ? html`<div class="message">Loading forecast…</div>`
               : renderTable(days, {
                   language: this._lang,
                   temperatureUnit: weather.attributes.temperature_unit ?? "°",
                   precipitationUnit: weather.attributes.precipitation_unit ?? "mm",
-                  windUnit: `${cfg.wind_speed_unit ?? unit ?? ""}`,
+                  windUnit: useMetno ? windUnit : `${cfg.wind_speed_unit ?? unit ?? ""}`,
+                  footer,
                   colorAbove: t?.color ?? SERIES.temperature.color,
                   colorBelow: t?.color_below_zero ?? SERIES.temperature.colorBelowZero!,
                   colorPrecipitation: p?.color ?? SERIES.precipitation.color,

@@ -392,4 +392,12 @@ export const styles = css`
     width: 18px;
     height: 18px;
   }
+  .ft-footer {
+    margin: 14px 4px 0;
+    font-size: 0.8em;
+    color: var(--secondary-text-color);
+  }
+  .ft-footer a {
+    color: inherit;
+  }
 `;

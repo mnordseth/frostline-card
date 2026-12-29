@@ -21,6 +21,7 @@ export const DEFAULTS: Omit<FrostlineConfig, "type" | "entity"> = {
   show_legend: true,
   show_updated: true,
   forecast_table: true,
+  forecast_source: "metno",
 };
 
 const LABELS: Record<string, string> = {
@@ -41,6 +42,7 @@ const LABELS: Record<string, string> = {
   show_legend: "Show legend",
   show_updated: "Show 'forecast received' time",
   forecast_table: "Open long-term table on click",
+  forecast_source: "Long-term table data",
 };
 
 const SCHEMA = [
@@ -109,6 +111,18 @@ const SCHEMA = [
             { name: "show_updated", selector: { boolean: {} } },
             { name: "forecast_table", selector: { boolean: {} } },
           ],
+        },
+        {
+          name: "forecast_source",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "metno", label: "Met.no (10 days, 6-hour periods)" },
+                { value: "entity", label: "Weather entity" },
+              ],
+            },
+          },
         },
         {
           name: "current_temperature_entity",

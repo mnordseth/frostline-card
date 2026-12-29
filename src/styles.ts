@@ -250,15 +250,15 @@ export const styles = css`
   }
   @media (max-width: 600px) {
     dialog.ft-dialog {
-      width: 100vw;
-      max-width: 100vw;
-      height: 100dvh;
-      max-height: 100dvh;
-      border-radius: 0;
+      width: 92vw;
+      max-width: 92vw;
+      height: 90dvh;
+      max-height: 90dvh;
+      margin: auto;
     }
     .ft-panel {
-      height: 100dvh;
-      max-height: 100dvh;
+      height: 90dvh;
+      max-height: 90dvh;
     }
   }
   .ft-header {

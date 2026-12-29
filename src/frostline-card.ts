@@ -12,7 +12,7 @@ import { DEFAULTS, EDITOR_TAG } from "./editor";
 import type { ForecastEvent, ForecastItem, HassEntity, HomeAssistant, SeriesKey, FrostlineConfig } from "./types";
 
 const CARD_TAG = "frostline-card";
-const VERSION = "1.3.0";
+const VERSION = "1.3.1";
 
 console.info(
   `%c FROSTLINE %c v${VERSION} `,

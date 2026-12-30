@@ -12,7 +12,7 @@ import { DEFAULTS, EDITOR_TAG } from "./editor";
 import type { ForecastEvent, ForecastItem, HassEntity, HomeAssistant, SeriesKey, FrostlineConfig } from "./types";
 
 const CARD_TAG = "frostline-card";
-const VERSION = "1.3.1";
+const VERSION = "1.3.2";
 
 console.info(
   `%c FROSTLINE %c v${VERSION} `,
@@ -261,14 +261,14 @@ export class FrostlineCard extends LitElement {
       <button
         class="current-temp"
         title=${fallbackNote || source.attributes.friendly_name || source.entity_id}
-        @click=${() => this._primaryAction(source.entity_id)}
+        @click=${() => this._moreInfo(source.entity_id)}
       >
         ${text}<span class="current-unit">${unit.startsWith("°") ? "°" : unit ? ` ${unit}` : ""}</span>
       </button>
     `;
   }
 
-  /** Clicking the card opens the long-term table, or more-info when that is turned off. */
+  /** Clicking the condition icon opens the long-term table, or more-info when that is turned off. */
   private _primaryAction(entityId: string): void {
     if (this._config?.forecast_table) this._openTable();
     else this._moreInfo(entityId);

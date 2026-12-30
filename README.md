@@ -6,7 +6,7 @@ Temperature, precipitation, wind and other forecast data in stacked charts. The 
 background blend from red to blue around freezing, precipitation bars turn white for snow, and wind
 gusts are shown as a band above the wind speed line.
 
-Click the card for a long-term forecast table, in the style of Yr's table view: about 10 days of 6-hour
+Click the weather icon or the chart for a long-term forecast table, in the style of Yr's table view: about 10 days of 6-hour
 periods from [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) (the data
 behind Yr), with condition, temperature, precipitation range, and wind with gusts and direction.
 Expand a day for every hour. The card fetches it for Home Assistant's home location only while the
@@ -94,7 +94,7 @@ show_wind_direction: true    # wind arrows above the time axis
 show_tooltip: true           # crosshair + values on hover (drag on touch screens)
 show_legend: true            # click a legend entry to hide/show it
 show_updated: true           # "Forecast received" timestamp
-forecast_table: true         # click the card for the long-term table (false: more-info dialog)
+forecast_table: true         # click the icon or chart for the long-term table (false: more-info dialog)
 forecast_source: metno       # metno (10 days) | entity (the weather entity's forecast)
 latitude: 59.91              # optional position for Met.no (default: Home Assistant's home location)
 longitude: 10.75

@@ -265,7 +265,7 @@ export const styles = css`
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 10px 8px 6px 20px;
+    padding: 10px 8px 6px 8px;
   }
   .ft-header h2 {
     flex: 1;

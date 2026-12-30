@@ -1,6 +1,6 @@
 {
   "name": "frostline-card",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "Frostline: a forecast chart card for Home Assistant",
   "type": "module",
   "main": "dist/frostline-card.js",

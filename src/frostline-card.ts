@@ -12,7 +12,7 @@ import { DEFAULTS, EDITOR_TAG } from "./editor";
 import type { ForecastEvent, ForecastItem, HassEntity, HomeAssistant, SeriesKey, FrostlineConfig } from "./types";
 
 const CARD_TAG = "frostline-card";
-const VERSION = "1.3.2";
+const VERSION = "1.3.3";
 
 console.info(
   `%c FROSTLINE %c v${VERSION} `,
@@ -370,12 +370,12 @@ export class FrostlineCard extends LitElement {
         @click=${(e: Event) => e.target === e.currentTarget && (e.currentTarget as HTMLDialogElement).close()}>
         <div class="ft-panel">
           <header class="ft-header">
+            <button title="Close" @click=${() => this.renderRoot.querySelector<HTMLDialogElement>("dialog.ft-dialog")?.close()}>
+              <svg viewBox="0 0 24 24"><path d=${mdiClose} fill="currentColor" /></svg>
+            </button>
             <h2>${weather.attributes.friendly_name ?? cfg.entity}</h2>
             <button title="More info" @click=${() => this._moreInfo(cfg.entity)}>
               <svg viewBox="0 0 24 24"><path d=${mdiInformationOutline} fill="currentColor" /></svg>
-            </button>
-            <button title="Close" @click=${() => this.renderRoot.querySelector<HTMLDialogElement>("dialog.ft-dialog")?.close()}>
-              <svg viewBox="0 0 24 24"><path d=${mdiClose} fill="currentColor" /></svg>
             </button>
           </header>
           <div class="ft-scroll" tabindex="-1" autofocus>

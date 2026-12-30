@@ -12,7 +12,7 @@ import { DEFAULTS, EDITOR_TAG } from "./editor";
 import type { ForecastEvent, ForecastItem, HassEntity, HomeAssistant, SeriesKey, FrostlineConfig } from "./types";
 
 const CARD_TAG = "frostline-card";
-const VERSION = "1.3.3";
+const VERSION = "1.3.4";
 
 console.info(
   `%c FROSTLINE %c v${VERSION} `,
@@ -54,6 +54,9 @@ export class FrostlineCard extends LitElement {
   private _unsub?: Promise<() => Promise<void>>;
   private _tableUnsubs: Promise<() => Promise<void>>[] = [];
   private _pointerType?: string;
+  private _touchStartX?: number;
+  private _scrubbing = false;
+  private _tapCloses = false;
   private _resizeObserver?: ResizeObserver;
   private readonly _id = `wc${++instanceCounter}`;
 
@@ -434,6 +437,8 @@ export class FrostlineCard extends LitElement {
         class="chart ${cfg.show_tooltip ? "interactive" : ""} ${cfg.forecast_table ? "clickable" : ""}"
         @pointermove=${this._onPointerMove}
         @pointerdown=${this._onPointerDown}
+        @pointerup=${this._onPointerUp}
+        @pointercancel=${this._onPointerUp}
         @pointerleave=${this._onPointerLeave}
         @click=${this._onChartClick}
       >
@@ -451,8 +456,14 @@ export class FrostlineCard extends LitElement {
   }
 
   private _onPointerMove = (ev: PointerEvent) => {
-    // On touch, only track while the finger is down (dragging to scrub).
-    if (ev.pointerType === "touch" && ev.buttons === 0) return;
+    if (ev.pointerType === "touch") {
+      // On touch, only track while the finger is down, and only once it has really moved (a drag to
+      // scrub): fingers jitter during a tap, which must not undo a tap that closes the tooltip.
+      if (ev.buttons === 0 || this._touchStartX == null) return;
+      if (!this._scrubbing && Math.abs(ev.clientX - this._touchStartX) < 8) return;
+      this._scrubbing = true;
+      this._tapCloses = false;
+    }
     const i = this._slotFromEvent(ev);
     if (i !== this._hover) this._hover = i;
   };
@@ -461,8 +472,18 @@ export class FrostlineCard extends LitElement {
     this._pointerType = ev.pointerType;
     if (ev.pointerType !== "touch") return;
     const i = this._slotFromEvent(ev);
-    // Tapping the same spot again closes the tooltip.
-    this._hover = i === this._hover ? undefined : i;
+    this._touchStartX = ev.clientX;
+    this._scrubbing = false;
+    // Tapping the hour that is already shown closes the tooltip when the finger lifts.
+    this._tapCloses = i != null && i === this._hover;
+    this._hover = i;
+  };
+
+  private _onPointerUp = (ev: PointerEvent) => {
+    if (ev.pointerType !== "touch") return;
+    if (this._tapCloses) this._hover = undefined;
+    this._touchStartX = undefined;
+    this._tapCloses = this._scrubbing = false;
   };
 
   private _onPointerLeave = (ev: PointerEvent) => {

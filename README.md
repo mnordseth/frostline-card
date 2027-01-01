@@ -9,7 +9,7 @@ gusts are shown as a band above the wind speed line.
 Click the weather icon or the chart for a long-term forecast table, in the style of Yr's table view: about 10 days of 6-hour
 periods from [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) (the data
 behind Yr), with condition, temperature, precipitation range, and wind with gusts and direction.
-Expand a day for every hour. The card fetches it for Home Assistant's home location only while the
+Each day ends with its expected total precipitation. Expand a day for every hour. The card fetches it for Home Assistant's home location only while the
 table is open, and honours Met.no's cache time. With `forecast_source: entity` the table uses the
 weather entity instead (6-hour periods for the hourly part, then one row per day), which is also the
 fallback if Met.no cannot be reached.

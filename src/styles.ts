@@ -331,6 +331,20 @@ export const styles = css`
     font-weight: 600;
     color: var(--secondary-text-color);
   }
+  .ft-dayfoot {
+    display: grid;
+    grid-template-columns: 4.6em 44px 1fr 1fr 1.25fr;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ft-dayfoot > :first-child {
+    grid-column: 1 / 4;
+  }
+  .ft-total {
+    font-weight: 600;
+  }
   .ft-day .ft-row:last-of-type {
     border-bottom: none;
   }
@@ -376,12 +390,10 @@ export const styles = css`
   .ft-details {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-self: start;
     gap: 4px;
-    width: 100%;
-    padding: 10px 0 12px;
+    padding: 10px 0;
     border: none;
-    border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.25));
     background: none;
     color: var(--secondary-text-color);
     font: inherit;

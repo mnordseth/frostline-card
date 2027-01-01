@@ -172,6 +172,8 @@ export interface TableRenderOptions {
   expanded: Set<string>;
   onToggle: (key: string) => void;
   detailsLabel: string;
+  /** Tooltip for the day's precipitation total. */
+  totalLabel: string;
   /** Line under the table, e.g. the data source. */
   footer?: TemplateResult | string;
 }
@@ -183,6 +185,19 @@ function arrow(bearing: number | undefined): TemplateResult | typeof nothing {
     style="transform:rotate(${(bearing + 180) % 360}deg)">
     <path d="M12 3 L17 11 H13.2 V21 H10.8 V11 H7 Z" fill="currentColor" />
   </svg>`;
+}
+
+/**
+ * The day's expected total precipitation: the sum of its periods' expected amounts. Not a range: the
+ * periods' high ends rarely all happen on the same day, so summing them would overstate it.
+ */
+export function dayTotal(rows: TableRow[]): TableRow {
+  const v = rows.map((r) => r.precipitation);
+  return {
+    label: "",
+    night: false,
+    precipitation: v.some((x) => x != null) ? v.reduce<number>((a, x) => a + (x ?? 0), 0) : undefined,
+  };
 }
 
 export function renderTable(days: TableDay[], o: TableRenderOptions): TemplateResult {
@@ -210,6 +225,24 @@ export function renderTable(days: TableDay[], o: TableRenderOptions): TemplateRe
       <span class="ft-wind">${r.wind != null ? num(r.wind) : ""}${r.gust != null ? ` (${num(r.gust)})` : ""}${arrow(r.bearing)}</span>
     </div>`;
 
+  const dayFooter = (d: TableDay, open: boolean) => {
+    const details = d.hours && d.hours.length > d.rows.length;
+    // The "rest" block has a row per day already: no total.
+    const total = d.key === "rest" ? "" : precip(dayTotal(d.rows));
+    if (!details && !total) return nothing;
+    return html`<div class="ft-dayfoot">
+      ${details
+        ? html`<button class="ft-details" aria-expanded=${open} @click=${() => o.onToggle(d.key)}>
+            ${o.detailsLabel}
+            <svg viewBox="0 0 24 24" aria-hidden="true" style=${open ? "transform:rotate(180deg)" : ""}>
+              <path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" />
+            </svg>
+          </button>`
+        : html`<span></span>`}
+      <span class="ft-precip ft-total" title=${o.totalLabel}>${total}</span>
+    </div>`;
+  };
+
   return html`
     <div class="ft" style="--ft-temp-above:${o.colorAbove};--ft-temp-below:${o.colorBelow};--ft-precip:${o.colorPrecipitation}">
       <div class="ft-row ft-head">
@@ -224,14 +257,7 @@ export function renderTable(days: TableDay[], o: TableRenderOptions): TemplateRe
           <section class="ft-day">
             <h3>${d.title}</h3>
             ${(open && d.hours ? d.hours : d.rows).map(rowHtml)}
-            ${d.hours && d.hours.length > d.rows.length
-              ? html`<button class="ft-details" aria-expanded=${open} @click=${() => o.onToggle(d.key)}>
-                  ${o.detailsLabel}
-                  <svg viewBox="0 0 24 24" aria-hidden="true" style=${open ? "transform:rotate(180deg)" : ""}>
-                    <path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" />
-                  </svg>
-                </button>`
-              : nothing}
+            ${dayFooter(d, open)}
           </section>`;
       })}
       ${o.footer ? html`<div class="ft-footer">${o.footer}</div>` : nothing}

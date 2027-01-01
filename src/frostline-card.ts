@@ -12,7 +12,7 @@ import { DEFAULTS, EDITOR_TAG } from "./editor";
 import type { ForecastEvent, ForecastItem, HassEntity, HomeAssistant, SeriesKey, FrostlineConfig } from "./types";
 
 const CARD_TAG = "frostline-card";
-const VERSION = "1.3.4";
+const VERSION = "1.4.0";
 
 console.info(
   `%c FROSTLINE %c v${VERSION} `,
@@ -395,6 +395,7 @@ export class FrostlineCard extends LitElement {
                   colorPrecipitation: p?.color ?? SERIES.precipitation.color,
                   expanded: this._expanded,
                   detailsLabel: this.hass!.localize?.("ui.common.details") || "Details",
+                  totalLabel: "Expected precipitation for the day",
                   onToggle: (key) => {
                     const next = new Set(this._expanded);
                     if (!next.delete(key)) next.add(key);
